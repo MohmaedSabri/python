@@ -1,4 +1,53 @@
-from scanner import codeToBeScanned, scanner
+import re
+
+# Sample C-like code to parse
+codeToBeScanned = """
+int main() {
+    int x = 1;
+    int y = 2;
+    if (x != y) { return x + y; } else { return y - x; }
+}
+"""
+
+def scanner(code):
+    """Tokenize C-like source into (type, value) pairs."""
+    tokens = []
+    keywords = {"int", "if", "else", "return"}
+    ops = {"=", "==", "!=", "+", "-", "*", "/", "<", ">", "<=", ">="}
+    special = {"(", ")", "{", "}", ";", ","}
+    i = 0
+    code = code.strip()
+    while i < len(code):
+        if code[i].isspace():
+            i += 1
+            continue
+        if code[i:i+2] in ("==", "!=", "<=", ">="):
+            tokens.append(("Operator", code[i:i+2]))
+            i += 2
+            continue
+        if code[i] in ops:
+            tokens.append(("Operator", code[i]))
+            i += 1
+            continue
+        if code[i] in special:
+            tokens.append(("Special Character", code[i]))
+            i += 1
+            continue
+        if code[i].isdigit():
+            start = i
+            while i < len(code) and code[i].isdigit():
+                i += 1
+            tokens.append(("Constant", code[start:i]))
+            continue
+        if code[i].isalpha() or code[i] == "_":
+            start = i
+            while i < len(code) and (code[i].isalnum() or code[i] == "_"):
+                i += 1
+            word = code[start:i]
+            tokens.append(("Keyword", word) if word in keywords else ("Identifier", word))
+            continue
+        i += 1
+    return tokens, None
 
 t, _ = scanner(codeToBeScanned)
 pos = 0
@@ -161,7 +210,17 @@ def print_tree(node, prefix="", is_last=True, is_root=True):
         print(f"{prefix}{connector}{node}")
 
 
+def format_token(tok):
+    """Format token as <TYPE, value> with type in uppercase."""
+    ttype, value = tok
+    display_type = ttype.upper()
+    return f"<{display_type}, {value}>"
+
 def main():
+    # Show token stream in <TYPE, value> format
+    for tok in t:
+        print(format_token(tok))
+    print()
     try:
         ast = parse_program()
     except SyntaxError as exc:
